@@ -51,6 +51,8 @@ The model is a **multi-sided platform**: value grows with the number of drivers 
 | **Key partners** | Charger manufacturers, energy suppliers, payment providers, cloud provider, public authorities |
 | **Cost structure** | Cloud infrastructure, payment fees, integrations and certification, support, engineering |
 
+El Canvas describe el modelo de negocio objetivo. El MVP de Hito 1 cubre solo la gestión de sitios, cargadores, vehículos, solicitudes, horarios y monitorización (US-01 a US-08); pagos, identidad real e integración con hardware quedan fuera de este alcance.
+
 ## Architecture
 
 La arquitectura acordada para el MVP es deliberadamente pequeña: **dos servicios FastAPI independientes**, cada uno con su propia base de datos SQLite, que se comunican por **REST/JSON sobre HTTP**. No hay API Gateway, bus de eventos, Redis ni Kubernetes en Hito 1.
@@ -117,6 +119,7 @@ voltshare/
 │   ├── api/                      # API contracts
 │   └── nist/                     # NIST SP 800-145 y SP 500-292
 ├── services/                     # Microservices (one folder each)
+├── CONTRIBUTING.md               # Branch strategy and commit conventions
 ├── README.md                     # This file
 └── .gitignore                    # Temporary and sensitive files
 ```
@@ -125,11 +128,11 @@ voltshare/
 
 | Milestone | Goal | Status |
 | --- | --- | --- |
-| Hito 1 | Project definition, business model, architecture and repository structure | In progress |
-| Hito 2 | Stack selection, service boundaries, API and architecture documentation | Planned |
-| Hito 3 | Implementation of the first vertical slice | Planned |
+| Hito 1 | Project definition, business model, architecture and repository structure | Completado (documentación) |
+| Hito 2 | Stack selection, service boundaries, API and architecture documentation | Completado (documentación incluida en Hito 1) |
+| Hito 3 | Implementation of the first vertical slice | Planificado (backlog #1–#8) |
 
-Dates and scope are to be confirmed with the project instructions.
+Los tres hitos están creados como milestones de GitHub y las historias #1 a #8 están asignadas a Hito 3. Las fechas y el alcance de la implementación quedan por confirmar con las instrucciones de la asignatura.
 
 ## Getting started
 
@@ -142,9 +145,9 @@ There is nothing to run yet: this milestone only creates the structure and docum
 
 ## Contributing
 
-1. Create a branch from `main`.
-2. Open an issue with the **User Story** template and reference it from your PR.
-3. Fill in the **Pull Request** template and request a review before merging.
+1. Create a feature branch from `main` and follow the conventions in [CONTRIBUTING.md](CONTRIBUTING.md).
+2. Open an issue with the **User Story** template and reference it from your PR with `Closes #N`.
+3. Use semantic commit messages and fill in the **Pull Request** template before requesting a review.
 
 ## License
 
