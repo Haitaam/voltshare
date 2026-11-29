@@ -1,24 +1,25 @@
-# Architecture documentation
+# Documentación de arquitectura
 
-This folder holds the detailed architecture decisions for VoltShare. The high-level overview lives in the [root README](../../README.md).
+Esta carpeta contiene las decisiones y descripciones de la arquitectura de VoltShare. La visión general está en el [README principal](../../README.md).
 
-## Contents
+## Documentos
 
-| Document | Status | Description |
+| Documento | Estado | Descripción |
 | --- | --- | --- |
-| Context & container views | Planned | C4-style views of the system and its boundaries |
-| Architecture Decision Records | Planned | One ADR per significant technical choice |
-| Service design | Planned | Responsibility, owned data and dependencies per service |
+| [architecture.md](architecture.md) | Definida | Arquitectura del MVP: componentes, propiedad de datos, flujos y atributos de calidad |
+| [ADR-001-technology-stack.md](ADR-001-technology-stack.md) | Aceptada | Decisión del stack tecnológico inicial |
+| Contexto y vistas C4 | Pendiente | Vista de contexto y contenedores más detallada |
+| Contratos por servicio | Pendiente | Detalle de endpoints en `docs/api/` |
 
-## Conventions
+## Convenciones
 
-- One Architecture Decision Record (ADR) per significant choice, named `ADR-000-title.md`.
-- Diagrams are written as Mermaid so they render directly on GitHub.
-- Each service under `services/` documents its responsibility, API and data ownership here.
+- Una Architecture Decision Record (ADR) por decisión importante, con nombre `ADR-000-titulo.md`.
+- Los diagramas se escriben en Mermaid para que se vean directamente en GitHub.
+- Cada servicio bajo `services/` documenta su responsabilidad, API y datos propios allí mismo.
 
-## To be filled in Hito 2
+## Estado de la documentación
 
-- [ ] Final technology stack (languages, frameworks, databases, broker)
-- [ ] Cloud provider and deployment model
-- [ ] Service boundaries and data ownership
-- [ ] Security and multi-tenancy model
+- [x] Stack tecnológico — ADR-001
+- [x] Límites de servicios y propiedad de datos — architecture.md
+- [ ] Proveedor cloud y modelo de despliegue
+- [ ] Seguridad y multi-tenancy

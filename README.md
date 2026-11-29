@@ -52,45 +52,31 @@ The model is a **multi-sided platform**: value grows with the number of drivers 
 
 ## Architecture
 
-VoltShare follows cloud-native principles: **microservices**, **containers**, **API-first contracts**, **event-driven communication**, **observability by default** and **multi-tenancy**.
-
-### Logical view (provisional)
+La arquitectura acordada para el MVP es deliberadamente pequeña: **dos servicios FastAPI independientes**, cada uno con su propia base de datos SQLite, que se comunican por **REST/JSON sobre HTTP**. No hay API Gateway, bus de eventos, Redis ni Kubernetes en Hito 1.
 
 ```mermaid
 flowchart TB
-    subgraph Clients
-        Web[Web app]
-        Mobile[Mobile app]
-        Partner[Partner / public API]
-    end
-
-    Web --> GW[API Gateway]
-    Mobile --> GW
-    Partner --> GW
-
-    GW --> Identity[Identity and access]
-    GW --> Chargers[Charger registry]
-    GW --> Booking[Booking and sessions]
-    GW --> Optimization[Smart scheduling]
-    GW --> Billing[Billing and payments]
-
-    Chargers <--> ChargerHW[Chargers / OCPP]
-    Chargers --> Bus[(Event bus)]
-    Booking --> Bus
-    Optimization --> Bus
-    Billing --> Bus
-    Bus --> Notify[Notifications]
-    Bus --> Observability[Telemetry and monitoring]
+    Driver[EV Driver] --> UI[Interfaz Streamlit opcional]
+    Operator[Site Operator] --> UI
+    UI -- "REST / JSON" --> Sites[Sites Service · FastAPI]
+    UI -- "REST / JSON" --> Charging[Charging Service · FastAPI]
+    Charging -- "REST / JSON: sitios y cargadores" --> Sites
+    Sites --> SitesDB[("sites.db")]
+    Charging --> ChargingDB[("charging.db")]
 ```
 
-Service names above are proposals; the definitive boundaries will be recorded in [`docs/architecture/`](docs/architecture/README.md) once the stack is chosen. Each service will live in [`services/`](services/README.md) and own its data.
+- **`sites`**: sitios, potencia máxima (`maxPowerKw`) y cargadores (US-01, US-02).
+- **`charging`**: vehículos, solicitudes, horarios, límite de potencia y monitorización (US-03 – US-08).
+
+La descripción completa de responsabilidades, propiedad de datos, flujos y atributos de calidad está en [`docs/architecture/architecture.md`](docs/architecture/architecture.md). La decisión del stack se registró en [ADR-001](docs/architecture/ADR-001-technology-stack.md).
 
 ### Quality attributes
 
-- **Scalability** — services scale independently; stateless compute behind the gateway.
-- **Resilience** — failures are isolated per service; asynchronous events avoid cascading failures.
-- **Security** — least privilege, secrets outside the repository, per-tenant isolation.
-- **Observability** — logs, metrics and traces correlated per charging session.
+- **Modularidad** — dos servicios con responsabilidades y datos separados.
+- **Mantenibilidad** — aplicaciones pequeñas, validación con Pydantic, OpenAPI automática y pruebas con pytest.
+- **Escalabilidad** — procesos independientes en puertos distintos; SQLite limita el escalado real (aceptado en el MVP).
+- **Fiabilidad** — si `sites` falla, `charging` devuelve un error claro en lugar de generar un horario incorrecto.
+- **Seguridad** — secretos fuera del repositorio mediante variables de entorno; sin autenticación real porque el conductor es simulado.
 
 ## Stack tecnológico
 
@@ -105,7 +91,7 @@ Decidido en [ADR-001](docs/architecture/ADR-001-technology-stack.md). Dos compon
 | Frontend | Streamlit, opcional para la demo |
 | Desarrollo local | `venv`, dos procesos Uvicorn y variables de entorno |
 
-`sites` gestiona sitios y cargadores; `charging` gestiona vehículos, solicitudes, horarios y sesiones, y consulta a `sites` por REST para obtener el límite de potencia. No hay broker de eventos ni Kubernetes: el diagrama de arriba es una visión a largo plazo, no lo implementado en Hito 1.
+`sites` gestiona sitios y cargadores; `charging` gestiona vehículos, solicitudes, horarios y sesiones, y consulta a `sites` por REST para obtener el límite de potencia. No hay broker de eventos ni Kubernetes: el detalle del MVP está en [architecture.md](docs/architecture/architecture.md).
 
 ## NIST alignment
 
