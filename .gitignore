@@ -49,3 +49,12 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Stack seleccionado en ADR-001 (FastAPI + SQLite + pytest)
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+*.db-journal
+*.sqlite3-journal

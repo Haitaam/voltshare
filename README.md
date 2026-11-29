@@ -4,7 +4,7 @@
 
 VoltShare coordinates shared electric-vehicle charging between drivers, charging-site owners and operators. It makes chargers discoverable and bookable, allocates capacity intelligently, and handles the full session from reservation to billing — across providers, through a single cloud-native platform.
 
-> **Current status:** Hito 1 — definition, business model, architecture and repository structure. The technology stack is not frozen yet and no service code is implemented.
+> **Estado actual:** Hito 1 — definición del proyecto, modelo de negocio, arquitectura y estructura del repositorio. Stack tecnológico definido en [ADR-001](docs/architecture/ADR-001-technology-stack.md); todavía no hay código de aplicación.
 
 ---
 
@@ -13,6 +13,7 @@ VoltShare coordinates shared electric-vehicle charging between drivers, charging
 - [Problem & approach](#problem--approach)
 - [Business Model](#business-model)
 - [Architecture](#architecture)
+- [Stack tecnológico](#stack-tecnológico)
 - [NIST alignment](#nist-alignment)
 - [Repository structure](#repository-structure)
 - [Milestones](#milestones)
@@ -90,6 +91,21 @@ Service names above are proposals; the definitive boundaries will be recorded in
 - **Resilience** — failures are isolated per service; asynchronous events avoid cascading failures.
 - **Security** — least privilege, secrets outside the repository, per-tenant isolation.
 - **Observability** — logs, metrics and traces correlated per charging session.
+
+## Stack tecnológico
+
+Decidido en [ADR-001](docs/architecture/ADR-001-technology-stack.md). Dos componentes independientes, sin infraestructura pesada:
+
+| Capa | Elección |
+| --- | --- |
+| Backend | Python 3.11 + FastAPI (Uvicorn) |
+| Persistencia | SQLite, un fichero `.db` por servicio |
+| Comunicación | REST/JSON entre servicios con `httpx` |
+| Pruebas | `pytest` + `TestClient` de FastAPI |
+| Frontend | Streamlit, opcional para la demo |
+| Desarrollo local | `venv`, dos procesos Uvicorn y variables de entorno |
+
+`sites` gestiona sitios y cargadores; `charging` gestiona vehículos, solicitudes, horarios y sesiones, y consulta a `sites` por REST para obtener el límite de potencia. No hay broker de eventos ni Kubernetes: el diagrama de arriba es una visión a largo plazo, no lo implementado en Hito 1.
 
 ## NIST alignment
 
