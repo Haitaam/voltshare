@@ -14,6 +14,7 @@ VoltShare coordinates shared electric-vehicle charging between drivers, charging
 - [Business Model](#business-model)
 - [Architecture](#architecture)
 - [Stack tecnológico](#stack-tecnológico)
+- [API REST](#api-rest)
 - [NIST alignment](#nist-alignment)
 - [Repository structure](#repository-structure)
 - [Milestones](#milestones)
@@ -92,6 +93,10 @@ Decidido en [ADR-001](docs/architecture/ADR-001-technology-stack.md). Dos compon
 | Desarrollo local | `venv`, dos procesos Uvicorn y variables de entorno |
 
 `sites` gestiona sitios y cargadores; `charging` gestiona vehículos, solicitudes, horarios y sesiones, y consulta a `sites` por REST para obtener el límite de potencia. No hay broker de eventos ni Kubernetes: el detalle del MVP está en [architecture.md](docs/architecture/architecture.md).
+
+## API REST
+
+Los contratos previstos para el MVP están en [`docs/api/api-specification.md`](docs/api/api-specification.md): endpoints de `sites` (sitios, potencia y cargadores), endpoints de `charging` (vehículos, solicitudes, horarios y sesiones), formatos JSON en camelCase, códigos de respuesta y la llamada interna de `charging` a `sites`. Son contratos planificados: todavía no hay endpoints implementados.
 
 ## NIST alignment
 

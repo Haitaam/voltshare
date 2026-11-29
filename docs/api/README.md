@@ -6,8 +6,9 @@ This folder will contain the external and internal API contracts of VoltShare.
 
 | Document | Status | Description |
 | --- | --- | --- |
+| [Especificación REST del MVP](api-specification.md) | Definida | Contratos de `sites` y `charging`, errores y llamada interna |
 | Public API | Planned | Endpoints used by web/mobile clients and partners |
-| Service APIs | Planned | Internal service-to-service contracts |
+| Llamada interna Charging → Sites | Definida | En `api-specification.md`, sección 5 |
 | Events | Planned | Event topics and payload schemas |
 
 ## Proposed conventions
@@ -21,5 +22,5 @@ This folder will contain the external and internal API contracts of VoltShare.
 
 - [ ] Authentication / authorization scheme
 - [ ] Versioning strategy
-- [ ] Error format
+- [x] Error format — `api-specification.md`, sección 2
 - [ ] Rate limits
