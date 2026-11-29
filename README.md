@@ -132,7 +132,7 @@ voltshare/
 | Hito 2 | Stack selection, service boundaries, API and architecture documentation | Completado (documentación incluida en Hito 1) |
 | Hito 3 | Implementation of the first vertical slice | Planificado (backlog #1–#8) |
 
-Los tres hitos están creados como milestones de GitHub y las historias #1 a #8 están asignadas a Hito 3. Las fechas y el alcance de la implementación quedan por confirmar con las instrucciones de la asignatura.
+Los tres hitos están creados como milestones de GitHub y las historias #1 a #8 están asignadas a Hito 3. El seguimiento se hace en el [tablero de GitHub Projects](https://github.com/users/Haitaam/projects/3), con una vista por hito. Las fechas y el alcance de la implementación quedan por confirmar con las instrucciones de la asignatura.
 
 ## Getting started
 

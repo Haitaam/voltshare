@@ -32,5 +32,5 @@ Un commit por cambio lógico. Se evitan mensajes genéricos como `update` o `cha
 
 - Las User Stories se abren con `.github/ISSUE_TEMPLATE/user_story.md` y la etiqueta `user-story`.
 - Cada historia incluye criterios de aceptación y un checklist técnico.
-- Los issues se organizan por milestones (Hito 1, Hito 2 y Hito 3) y se recogen en el tablero de GitHub Projects del repositorio.
+- Los issues se organizan por milestones (Hito 1, Hito 2 y Hito 3) y se recogen en el [tablero de GitHub Projects](https://github.com/users/Haitaam/projects/3), con vistas filtradas por hito.
 - No se crean historias nuevas sin una necesidad clara: el backlog actual son las historias #1 a #8.
