@@ -2,7 +2,7 @@
 name: User Story
 about: Describe a feature from the point of view of an end user
 title: "US-000: <short title>"
-labels: user story
+labels: user-story
 assignees: ''
 ---
 
