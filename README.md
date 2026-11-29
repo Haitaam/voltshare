@@ -15,7 +15,7 @@ VoltShare coordinates shared electric-vehicle charging between drivers, charging
 - [Architecture](#architecture)
 - [Stack tecnológico](#stack-tecnológico)
 - [API REST](#api-rest)
-- [NIST alignment](#nist-alignment)
+- [NIST (SP 800-145 y SP 500-292)](#nist-alignment)
 - [Repository structure](#repository-structure)
 - [Milestones](#milestones)
 - [Getting started](#getting-started)
@@ -100,19 +100,9 @@ Los contratos previstos para el MVP están en [`docs/api/api-specification.md`](
 
 ## NIST alignment
 
-We use NIST publications as reference models for the design (alignment is a design goal, not a certification):
+El análisis completo está en [`docs/nist/nist-analysis.md`](docs/nist/nist-analysis.md). Se basa en **NIST SP 800-145** (las cinco características esenciales de cloud computing) y **NIST SP 500-292** (los cinco actores de la arquitectura de referencia), que son las referencias exigidas en el Hito 1.
 
-**NIST Cloud Computing Reference Architecture (SP 500-292)** — five roles:
-
-| NIST actor | In VoltShare |
-| --- | --- |
-| Cloud Consumer | Drivers, fleet managers and operators using the platform |
-| Cloud Provider | VoltShare, operating the platform and its services |
-| Cloud Broker | Aggregation of multiple charging networks and energy offers behind one interface |
-| Cloud Carrier | Network and connectivity providers linking clients to the platform |
-| Cloud Auditor | Independent review of security, availability and compliance |
-
-**NIST Cybersecurity Framework 2.0** — six functions used as a checklist for the platform: **Govern, Identify, Protect, Detect, Respond, Recover**. Controls, evidence and responsibilities will be detailed in `docs/architecture/` during Hito 2.
+El documento distingue el diseño cloud-native objetivo del prototipo local actual: las capacidades cloud se analizan como planificadas o futuras, no como implementadas. Los actores no representados en VoltShare (broker, auditor y carrier) se indican como tales. NIST CSF 2.0 se menciona solo como contexto complementario opcional, no como sustituto de SP 800-145 ni de SP 500-292.
 
 ## Repository structure
 
@@ -124,7 +114,8 @@ voltshare/
 │   └── PULL_REQUEST_TEMPLATE.md  # PR checklist
 ├── docs/
 │   ├── architecture/             # Architecture decisions and diagrams
-│   └── api/                      # API contracts
+│   ├── api/                      # API contracts
+│   └── nist/                     # NIST SP 800-145 y SP 500-292
 ├── services/                     # Microservices (one folder each)
 ├── README.md                     # This file
 └── .gitignore                    # Temporary and sensitive files
