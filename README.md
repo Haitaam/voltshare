@@ -83,7 +83,7 @@ La descripción detallada está en [`docs/architecture/architecture.md`](docs/ar
 | Frontend | Streamlit + `httpx` |
 | Pruebas y estilo | `pytest`, `ruff` |
 | Entorno local | Docker y Docker Compose |
-| CI | GitHub Actions: Ruff, Hadolint, pytest, build y publicación en GHCR desde `push` a `main` (aún no ejecutada: este PR está pendiente de fusión) |
+| CI | GitHub Actions: Ruff, Hadolint, pytest, build y publicación en GHCR desde `push` a `main` (tres imágenes publicadas correctamente tras la fusión del PR #9) |
 | Infraestructura (Hito 3) | Terraform con backend remoto `azurerm` en Azure Blob Storage |
 
 ## Ejecución local
@@ -147,7 +147,7 @@ voltshare/
 ## Estado del proyecto y limitaciones
 
 - **Hito 1 — completado:** documentación del problema, arquitectura, contratos REST y análisis NIST.
-- **Hito 2 — completado y validado:** MVP de las ocho User Stories en FastAPI y Streamlit con SQLite, orquestado con Docker Compose. Las 155 pruebas pasan, Ruff y Hadolint no reportan incidencias y los builds de CI son correctos. La publicación en GHCR está configurada en `ci.yml` y se ejecutará cuando este PR se fusione en `main`.
+- **Hito 2 — completado y validado:** MVP de las ocho User Stories en FastAPI y Streamlit con SQLite, orquestado con Docker Compose. Las 155 pruebas pasan, Ruff y Hadolint no reportan incidencias y los builds de CI son correctos. La publicación en GHCR se ejecutó correctamente tras la fusión del PR #9 en `main` (imágenes `sites`, `charging` y `frontend`).
 - **Hito 3 — trabajo existente con evidencia pendiente:** código Terraform modular en `entregas/Hito-3/infra/` (bootstrap, red, cómputo y persistencia), backend remoto con bloqueo de estado y evidencia del Reconciler Pattern con trazas de comandos. Faltan las capturas de pantalla exigidas y la evidencia de un `terraform destroy` correcto; la subnet privada, las route tables y el NSG privado están declarados pero siguen sin aplicar.
 - **Persistencia:** SQLite en volúmenes `sites-data` y `charging-data`. Sobrevive a recreación de contenedores, no a borrado de volúmenes.
 - **Sin autenticación real:** `driverId` es un texto introducido por el usuario.
