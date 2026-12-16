@@ -4,7 +4,7 @@
 
 VoltShare resuelve un problema sencillo: la capacidad de recarga de un sitio es limitada y varias solicitudes pueden competir por ella. El proyecto demuestra, con datos simulados, cómo un operador configura sitios y cargadores y cómo un conductor solicita una sesión, respetando un límite de potencia `maxPowerKw`.
 
-> **Estado real:** MVP funcional completado (US-01 a US-08), empaquetado con Docker Compose, con backend remoto y despliegue académico en Azure para el Hito 3. No hay autenticación real, pagos, OCPP, cargadores físicos ni inteligencia artificial.
+> **Estado real:** Hito 1 completado (documentación y arquitectura); Hito 2 implementado y validado con Docker Compose, pruebas en verde y builds de CI correctos; Hito 3 con código Terraform y evidencia del Reconciler Pattern, pero sin capturas ni evidencia de un `terraform destroy` correcto y con recursos de red declarados aún sin aplicar. No hay autenticación real, pagos, OCPP, cargadores físicos ni inteligencia artificial.
 
 ---
 
@@ -57,7 +57,7 @@ flowchart TB
 
 No hay API Gateway, bus de eventos, Redis ni Kubernetes. Cada microservicio es dueño exclusivo de su SQLite. La comunicación entre contenedores usa los nombres de servicio de Compose (`http://sites:8001`).
 
-La descripción detallada está en [`docs/architecture/architecture.md`](docs/architecture/architecture.md), la decisión del stack en [ADR-001](docs/architecture/ADR-001-technology-stack.md) y el empaquetado en [ADR-002](docs/architecture/ADR-002-cloud-native-deployment.md). El despliegue académico en Azure del Hito 3 se documenta en [`infra/README.md`](infra/README.md).
+La descripción detallada está en [`docs/architecture/architecture.md`](docs/architecture/architecture.md), la decisión del stack en [ADR-001](docs/architecture/ADR-001-technology-stack.md) y el empaquetado en [ADR-002](docs/architecture/ADR-002-cloud-native-deployment.md). El trabajo de infraestructura del Hito 3 se documenta en [`entregas/Hito-3/infra/README.md`](entregas/Hito-3/infra/README.md); no existe un directorio `infra/` en la raíz del repositorio.
 
 ## Funcionalidades implementadas
 
@@ -83,7 +83,7 @@ La descripción detallada está en [`docs/architecture/architecture.md`](docs/ar
 | Frontend | Streamlit + `httpx` |
 | Pruebas y estilo | `pytest`, `ruff` |
 | Entorno local | Docker y Docker Compose |
-| CI | GitHub Actions: Ruff, Hadolint, pytest, build y publicación en GHCR desde `push` a `main` |
+| CI | GitHub Actions: Ruff, Hadolint, pytest, build y publicación en GHCR desde `push` a `main` (aún no ejecutada: este PR está pendiente de fusión) |
 | Infraestructura (Hito 3) | Terraform con backend remoto `azurerm` en Azure Blob Storage |
 
 ## Ejecución local
@@ -126,8 +126,14 @@ La comunicación Charging → Sites usa `GET /sites/{siteId}` y `GET /sites/{sit
 voltshare/
 ├── .github/workflows/ci.yml
 ├── docs/                       # arquitectura, ADR, API, NIST y evidencias
-├── infra/                      # Terraform del Hito 3 (bootstrap + módulos)
-├── entregas/                   # entregas Hito-1, Hito-2 y Hito-3
+├── entregas/                   # entregas Hito-1, Hito-2 y Hito-3 y sus ZIPs
+│   ├── Hito-1/                 # documentación y arquitectura
+│   ├── Hito-2/                 # aplicación, Docker Compose, CI y evidencia
+│   ├── Hito-3/                 # Terraform y evidencia del Reconciler Pattern
+│   │   └── infra/              # bootstrap, red, cómputo y persistencia
+│   ├── VoltShare-Hito-1.zip
+│   ├── VoltShare-Hito-2.zip
+│   └── VoltShare-Hito-3.zip
 ├── services/
 │   ├── sites/                  # FastAPI: sitios y cargadores
 │   ├── charging/               # FastAPI: vehículos, solicitudes, horarios, sesiones
@@ -140,7 +146,9 @@ voltshare/
 
 ## Estado del proyecto y limitaciones
 
-- **Completado:** MVP de las ocho User Stories; empaquetado Docker Compose; CI con publicación en GHCR; evidencia del experimento Reconciler Pattern; infraestructura Terraform en Azure con backend remoto y bloqueo de estado.
+- **Hito 1 — completado:** documentación del problema, arquitectura, contratos REST y análisis NIST.
+- **Hito 2 — completado y validado:** MVP de las ocho User Stories en FastAPI y Streamlit con SQLite, orquestado con Docker Compose. Las 155 pruebas pasan, Ruff y Hadolint no reportan incidencias y los builds de CI son correctos. La publicación en GHCR está configurada en `ci.yml` y se ejecutará cuando este PR se fusione en `main`.
+- **Hito 3 — trabajo existente con evidencia pendiente:** código Terraform modular en `entregas/Hito-3/infra/` (bootstrap, red, cómputo y persistencia), backend remoto con bloqueo de estado y evidencia del Reconciler Pattern con trazas de comandos. Faltan las capturas de pantalla exigidas y la evidencia de un `terraform destroy` correcto; la subnet privada, las route tables y el NSG privado están declarados pero siguen sin aplicar.
 - **Persistencia:** SQLite en volúmenes `sites-data` y `charging-data`. Sobrevive a recreación de contenedores, no a borrado de volúmenes.
 - **Sin autenticación real:** `driverId` es un texto introducido por el usuario.
 - **Sin pagos, facturación ni notificaciones.**
