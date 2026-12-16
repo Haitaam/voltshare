@@ -1,9 +1,9 @@
 # Especificación de la API REST del MVP
 
-- **Estado:** contratos planificados para Hito 1. **Todavía no hay endpoints implementados.**
-- **Relacionado:** [arquitectura](../architecture/architecture.md), [ADR-001](../architecture/ADR-001-technology-stack.md), issues [#1](https://github.com/Haitaam/voltshare/issues/1) a [#8](https://github.com/Haitaam/voltshare/issues/8).
+- **Estado:** contratos **implementados** en los dos microservicios y consumidos por el frontend Streamlit.
+- **Relacionado:** [arquitectura](../architecture/architecture.md), [ADR-001](../architecture/ADR-001-technology-stack.md), [servicios](../../services/README.md), issues [#1](https://github.com/Haitaam/voltshare/issues/1) a [#8](https://github.com/Haitaam/voltshare/issues/8).
 
-Este documento define las interfaces HTTP de los dos servicios del MVP. Cuando se implementen con FastAPI, la documentación OpenAPI se generará automáticamente a partir del código, pero estos contratos son la referencia acordada.
+Este documento describe las interfaces HTTP reales de `sites` y `charging`. FastAPI genera además documentación OpenAPI automática en `/docs` de cada servicio (`http://localhost:8001/docs` y `http://localhost:8002/docs`). Los nombres de campos se mantienen en camelCase, tal como aparecen en los modelos Pydantic.
 
 ## 1. Convenciones generales
 
@@ -13,7 +13,7 @@ Este documento define las interfaces HTTP de los dos servicios del MVP. Cuando s
 | Charging Service | `http://localhost:8002` | Vehículos, solicitudes, horarios y sesiones (`charging.db`) |
 
 - Formato: JSON con codificación UTF-8. Todos los nombres de campo van en **camelCase**.
-- Fechas y horas: formato ISO 8601 local, por ejemplo `"2026-12-01T09:00:00"`. Sin zonas horarias complejas en el MVP.
+- Fechas y horas: cadena ISO 8601 con fecha y hora, por ejemplo `"2026-12-01T09:00:00"`. El backend la almacena como texto y el planificador la interpreta con `datetime.fromisoformat`; una hora no interpretable produce una solicitud `rechazada` con motivo `hora de inicio inválida`. El frontend valida el formato antes de enviarla.
 - La potencia se expresa en kW como número decimal, por ejemplo `11.0`.
 - No hay autenticación, tokens ni cabeceras especiales: todo se ejecuta en `localhost`.
 - Los identificadores son enteros generados por el servicio que es dueño del dato.
@@ -45,10 +45,16 @@ Los errores de aplicación usan un sobre común:
 Notas sobre la validación:
 
 - `maxPowerKw` debe ser mayor que `0` (US-01) y la matrícula debe ser única (US-03). Son reglas de negocio: devuelven `400` o `409` con el sobre anterior.
-- FastAPI/Pydantic devuelve por defecto `422` con un campo `detail` para errores de esquema. En el MVP se acepta ese formato nativo como equivalente al sobre común; si se quiere uniformizar, basta un manejador de excepciones sencillo.
+- FastAPI/Pydantic devuelve `422` con el campo `detail` para errores de esquema; no se ha uniformizado al sobre común. El frontend muestra un mensaje genérico de datos no válidos cuando recibe esa forma.
 - `details` puede omitirse cuando no hay campos concretos que señalar.
 
 ## 3. Endpoints de Sites Service
+
+### S0. Health
+
+- **Método y ruta:** `GET /health`
+- **Respuesta `200`:** `{ "service": "sites", "status": "ok" }`
+- Se usa con los healthchecks de Docker Compose y con el panel de estado del frontend.
 
 ### S1. Crear un sitio (US-01)
 
@@ -174,6 +180,12 @@ Notas sobre la validación:
 - **Códigos:** `200` correcto · `404` sitio no encontrado.
 
 ## 4. Endpoints de Charging Service
+
+### C0. Health
+
+- **Método y ruta:** `GET /health`
+- **Respuesta `200`:** `{ "service": "charging", "status": "ok" }`
+- Se usa con los healthchecks de Docker Compose y con el panel de estado del frontend.
 
 ### C1. Registrar un vehículo (US-03)
 
@@ -304,7 +316,7 @@ Notas sobre la validación:
 
 - **Códigos:** `200` horario generado · `404` sitio no encontrado · `503` Sites no disponible · `422` cuerpo inválido.
 
-Nota: Charging no guarda una copia de `maxPowerKw`; lo consulta a Sites durante la generación. Por eso no aparece en la respuesta.
+Nota: Charging no guarda una copia de `maxPowerKw`; lo consulta a Sites durante la generación. Por eso no aparece en la respuesta. Los motivos reales devueltos en `unassigned.reason` son `hora de inicio inválida`, `potencia individual superior al límite del sitio`, `sin potencia disponible` y `sin cargador disponible`.
 
 ### C6. Obtener el horario generado (US-05)
 
@@ -337,7 +349,7 @@ Nota: Charging no guarda una copia de `maxPowerKw`; lo consulta a Sites durante 
 
 - **Códigos:** `200` correcto.
 
-Los estados posibles son `programada`, `enCurso`, `completada` y `cancelada` (US-07). El cambio entre estados es simulado.
+Los estados definidos en el contrato son `programada`, `enCurso`, `completada` y `cancelada` (US-07). Los endpoints implementados solo producen `programada` al generar el horario y `cancelada` al cancelar una sesión; no existe un endpoint que avance a `enCurso` ni a `completada`. Esa transición queda fuera del MVP.
 
 ### C8. Cancelar una sesión (US-07)
 
@@ -376,7 +388,7 @@ Los estados posibles son `programada`, `enCurso`, `completada` y `cancelada` (US
 
 ## 5. Llamada interna: Charging Service → Sites Service
 
-Es la única comunicación entre servicios. Se hace con `httpx` desde Charging Service y la URL base se lee de la variable de entorno `SITES_SERVICE_URL` (por ejemplo `http://localhost:8001`).
+Es la única comunicación entre servicios. Se hace con `httpx` desde Charging Service y la URL base se lee de `SITES_SERVICE_URL`: `http://sites:8001` dentro de Docker Compose y `http://localhost:8001` en ejecución local. El timeout es de 2 segundos (`services/charging/src/sites_client.py`).
 
 | Llamada | Cuándo se usa | Motivo |
 | --- | --- | --- |
@@ -412,7 +424,7 @@ Ejemplo de respuesta de `GET /sites/1/chargers` usada internamente:
 {
   "error": {
     "code": "SITES_UNAVAILABLE",
-    "message": "No se pudo consultar Sites Service; no se ha generado el horario"
+    "message": "No se pudo consultar Sites Service; no se ha guardado la solicitud"
   }
 }
 ```
@@ -433,4 +445,4 @@ Ejemplo de respuesta de `GET /sites/1/chargers` usada internamente:
 | US-07 Ver y cancelar sesiones | C7, C8 |
 | US-08 Supervisar el uso del sitio | C7, C9 |
 
-Todo lo descrito aquí es alcance del MVP. No se incluyen autenticación, facturación, OCPP ni integración con hardware real.
+El frontend implementa vistas para todas las historias de la tabla anterior y consume estos mismos endpoints; no añade reglas de negocio. Todo lo descrito aquí es alcance del MVP. No se incluyen autenticación, facturación, OCPP ni integración con hardware real.
