@@ -1,0 +1,84 @@
+# Entorno local de VoltShare: tres contenedores en una red interna.
+# No se usa contenedor de base de datos: SQLite vive en volúmenes nombrados.
+# Los valores por defecto permiten ejecutar sin crear un .env.
+
+services:
+  sites:
+    build:
+      context: ./services/sites
+      dockerfile: Dockerfile
+    environment:
+      HOST: ${SITES_HOST:-0.0.0.0}
+      PORT: ${SITES_PORT:-8001}
+      DATABASE_PATH: ${SITES_DATABASE_PATH:-/data/sites.db}
+    ports:
+      # Publicado para desarrollo y Swagger UI; la comunicación interna
+      # entre contenedores usa el nombre de servicio, no estos puertos.
+      - "${SITES_HOST_PORT:-8001}:${SITES_PORT:-8001}"
+    volumes:
+      - sites-data:/data
+    networks:
+      - voltshare-net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:${SITES_PORT:-8001}/health', timeout=2)\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  charging:
+    build:
+      context: ./services/charging
+      dockerfile: Dockerfile
+    environment:
+      HOST: ${CHARGING_HOST:-0.0.0.0}
+      PORT: ${CHARGING_PORT:-8002}
+      DATABASE_PATH: ${CHARGING_DATABASE_PATH:-/data/charging.db}
+      SITES_SERVICE_URL: ${SITES_SERVICE_URL:-http://sites:8001}
+    ports:
+      - "${CHARGING_HOST_PORT:-8002}:${CHARGING_PORT:-8002}"
+    volumes:
+      - charging-data:/data
+    networks:
+      - voltshare-net
+    depends_on:
+      sites:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:${CHARGING_PORT:-8002}/health', timeout=2)\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./services/frontend
+      dockerfile: Dockerfile
+    environment:
+      PORT: ${FRONTEND_PORT:-8501}
+      SITES_SERVICE_URL: ${SITES_SERVICE_URL:-http://sites:8001}
+      CHARGING_SERVICE_URL: ${CHARGING_SERVICE_URL:-http://charging:8002}
+    ports:
+      - "${FRONTEND_HOST_PORT:-8501}:${FRONTEND_PORT:-8501}"
+    networks:
+      - voltshare-net
+    depends_on:
+      sites:
+        condition: service_healthy
+      charging:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:${FRONTEND_PORT:-8501}/_stcore/health', timeout=2)\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+networks:
+  voltshare-net:
+    driver: bridge
+
+volumes:
+  sites-data:
+  charging-data:

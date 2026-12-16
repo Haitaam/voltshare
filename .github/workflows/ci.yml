@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Permiso base mínimo: solo lectura del código.
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Calidad del código
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            services/*/requirements.txt
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt \
+            -r services/sites/requirements.txt \
+            -r services/charging/requirements.txt \
+            -r services/frontend/requirements.txt
+
+      - name: Ruff (Python)
+        run: python -m ruff check .
+
+      - name: Hadolint (Dockerfile de Sites)
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < services/sites/Dockerfile
+
+      - name: Hadolint (Dockerfile de Charging)
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < services/charging/Dockerfile
+
+      - name: Hadolint (Dockerfile de Frontend)
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < services/frontend/Dockerfile
+
+      - name: Pytest
+        run: python -m pytest -q
+
+  build:
+    name: Build ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: sites
+            context: ./services/sites
+            dockerfile: services/sites/Dockerfile
+          - service: charging
+            context: ./services/charging
+            dockerfile: services/charging/Dockerfile
+          - service: frontend
+            context: ./services/frontend
+            dockerfile: services/frontend/Dockerfile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # El build se ejecuta también en pull_request, pero nunca se publica.
+      - name: Construir imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: voltshare-${{ matrix.service }}:ci
+
+  publish:
+    name: Publicar ${{ matrix.service }} en GHCR
+    # Solo push a main: los pull_request nunca llegan a este job.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: sites
+            context: ./services/sites
+            dockerfile: services/sites/Dockerfile
+          - service: charging
+            context: ./services/charging
+            dockerfile: services/charging/Dockerfile
+          - service: frontend
+            context: ./services/frontend
+            dockerfile: services/frontend/Dockerfile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generar tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.service }}
+          tags: |
+            type=sha
+            type=raw,value=latest
+
+      - name: Publicar imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
