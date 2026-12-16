@@ -1,0 +1,28 @@
+#cloud-config
+# Instalación mínima en Ubuntu 22.04 (jammy) sobre el disco del SO.
+# Docker usa /var/lib/docker y no necesita discos ni montajes adicionales.
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+
+write_files:
+  - path: /opt/voltshare/install-docker.sh
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      set -eu
+
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      chmod a+r /etc/apt/keyrings/docker.asc
+
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu jammy stable" > /etc/apt/sources.list.d/docker.list
+      apt-get update
+      DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+      systemctl enable --now docker
+      usermod -aG docker ${admin_username}
+
+runcmd:
+  - /opt/voltshare/install-docker.sh
