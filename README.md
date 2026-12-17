@@ -4,7 +4,7 @@
 
 VoltShare resuelve un problema sencillo: la capacidad de recarga de un sitio es limitada y varias solicitudes pueden competir por ella. El proyecto demuestra, con datos simulados, cómo un operador configura sitios y cargadores y cómo un conductor solicita una sesión, respetando un límite de potencia `maxPowerKw`.
 
-> **Estado real:** Hito 1 completado (documentación y arquitectura); Hito 2 implementado y validado con Docker Compose, pruebas en verde y builds de CI correctos; Hito 3 con código Terraform y evidencia del Reconciler Pattern, pero sin capturas ni evidencia de un `terraform destroy` correcto y con recursos de red declarados aún sin aplicar. No hay autenticación real, pagos, OCPP, cargadores físicos ni inteligencia artificial.
+> **Estado real:** Hito 1 completado (documentación y arquitectura); Hito 2 implementado y validado con Docker Compose, pruebas en verde y builds de CI correctos; Hito 3 con código Terraform, 10 capturas generales de infraestructura, trazas del Reconciler Pattern y los 7 recursos de red aplicados y verificados. Siguen pendientes la salida original del `apply` inicial del experimento, las capturas específicas del drift y la evidencia de un `terraform destroy` correcto. No hay autenticación real, pagos, OCPP, cargadores físicos ni inteligencia artificial.
 
 ---
 
@@ -148,7 +148,7 @@ voltshare/
 
 - **Hito 1 — completado:** documentación del problema, arquitectura, contratos REST y análisis NIST.
 - **Hito 2 — completado y validado:** MVP de las ocho User Stories en FastAPI y Streamlit con SQLite, orquestado con Docker Compose. Las 155 pruebas pasan, Ruff y Hadolint no reportan incidencias y los builds de CI son correctos. La publicación en GHCR se ejecutó correctamente tras la fusión del PR #9 en `main` (imágenes `sites`, `charging` y `frontend`).
-- **Hito 3 — trabajo existente con evidencia pendiente:** código Terraform modular en `entregas/Hito-3/infra/` (bootstrap, red, cómputo y persistencia), backend remoto con bloqueo de estado y evidencia del Reconciler Pattern con trazas de comandos. Faltan las capturas de pantalla exigidas y la evidencia de un `terraform destroy` correcto; la subnet privada, las route tables y el NSG privado están declarados pero siguen sin aplicar.
+- **Hito 3 - trabajo existente con evidencia pendiente:** código Terraform modular en `entregas/Hito-3/infra/` (bootstrap, red, cómputo y persistencia), backend remoto con bloqueo de estado, 10 capturas generales de Azure, trazas del Reconciler Pattern y evidencia del `apply` de los 7 recursos de red, que ya están creados y verificados. Siguen pendientes la salida original del `apply` inicial del experimento, las capturas específicas del drift y la evidencia de un `terraform destroy` correcto.
 - **Persistencia:** SQLite en volúmenes `sites-data` y `charging-data`. Sobrevive a recreación de contenedores, no a borrado de volúmenes.
 - **Sin autenticación real:** `driverId` es un texto introducido por el usuario.
 - **Sin pagos, facturación ni notificaciones.**

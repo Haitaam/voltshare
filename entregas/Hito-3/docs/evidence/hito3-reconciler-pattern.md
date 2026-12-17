@@ -100,4 +100,12 @@ El ciclo completo demuestra el Reconciler Pattern: el código declara un estado 
 | Reconciliación | `terraform -chdir=infra apply` (confirmado con `yes`) | `Apply complete! Resources: 0 added, 1 changed, 0 destroyed.` |
 | Verificación | `az network nsg rule show ... -n allow-frontend-from-admin` y `... -n allow-ssh-from-admin` | Frontend `8501`; origen `/32` sin cambios; SSH `22`; NSG `Succeeded` |
 
-Esta evidencia se basa en las salidas de comandos registradas durante el experimento. No se han guardado capturas de pantalla.
+Esta evidencia se basa en las salidas de comandos registradas durante el experimento. No se han guardado capturas de pantalla del experimento de drift. Las 10 capturas generales de infraestructura posteriores están indexadas en [`screenshots/README.md`](screenshots/README.md) y ninguna documenta el cambio manual ni el plan/apply de reconciliación.
+
+## 9. Evidencias relacionadas y pendientes
+
+- Índice general de evidencias del Hito 3: [`README.md`](README.md).
+- Estado posterior del NSG público y del resto de recursos: [`hito3-apply-verification.md`](hito3-apply-verification.md).
+- Capturas del portal: índice de las 10 capturas reales obtenidas en [`screenshots/README.md`](screenshots/README.md). Ninguna corresponde directamente al experimento de drift, porque las imágenes se tomaron después de la reconciliación.
+- No se dispone de una salida original del `terraform apply` inicial que estableció el estado deseado antes del drift. No se ha inventado: las fases 2, 3 y 4 sí están documentadas con trazas reales, y la fase 5 con comprobaciones de solo lectura.
+- El `apply` de los 7 recursos de red documentado en `hito3-apply-verification.md` es una operación posterior e independiente de este experimento; no sustituye la evidencia del `apply` inicial aquí pendiente.
