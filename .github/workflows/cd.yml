@@ -133,7 +133,7 @@ jobs:
           for tag in "sha-${short}" "sha-${HEAD_SHA}"; do
             ok=1
             for svc in sites charging frontend; do
-              docker manifest inspect "ghcr.io/Haitaam/voltshare-${svc}:${tag}" >/dev/null 2>&1 || ok=0
+              docker manifest inspect "ghcr.io/haitaam/voltshare-${svc}:${tag}" >/dev/null 2>&1 || ok=0
             done
             if [ "$ok" -eq 1 ]; then
               echo "tag=${tag}" >> "$GITHUB_OUTPUT"

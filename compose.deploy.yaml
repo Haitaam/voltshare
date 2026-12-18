@@ -5,13 +5,13 @@ name: voltshare
 
 services:
   sites:
-    image: ghcr.io/Haitaam/voltshare-sites:${IMAGE_TAG:?IMAGE_TAG es obligatorio}
+    image: ghcr.io/haitaam/voltshare-sites:${IMAGE_TAG:?IMAGE_TAG es obligatorio}
     pull_policy: always
 
   charging:
-    image: ghcr.io/Haitaam/voltshare-charging:${IMAGE_TAG:?IMAGE_TAG es obligatorio}
+    image: ghcr.io/haitaam/voltshare-charging:${IMAGE_TAG:?IMAGE_TAG es obligatorio}
     pull_policy: always
 
   frontend:
-    image: ghcr.io/Haitaam/voltshare-frontend:${IMAGE_TAG:?IMAGE_TAG es obligatorio}
+    image: ghcr.io/haitaam/voltshare-frontend:${IMAGE_TAG:?IMAGE_TAG es obligatorio}
     pull_policy: always
