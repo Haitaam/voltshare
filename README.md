@@ -149,6 +149,7 @@ voltshare/
 - **Hito 1 — completado:** documentación del problema, arquitectura, contratos REST y análisis NIST.
 - **Hito 2 — completado y validado:** MVP de las ocho User Stories en FastAPI y Streamlit con SQLite, orquestado con Docker Compose. Las 155 pruebas pasan, Ruff y Hadolint no reportan incidencias y los builds de CI son correctos. La publicación en GHCR se ejecutó correctamente tras la fusión del PR #9 en `main` (imágenes `sites`, `charging` y `frontend`).
 - **Hito 3 - trabajo existente con evidencia pendiente:** código Terraform modular en `entregas/Hito-3/infra/` (bootstrap, red, cómputo y persistencia), backend remoto con bloqueo de estado, 10 capturas generales de Azure, trazas del Reconciler Pattern y evidencia del `apply` de los 7 recursos de red, que ya están creados y verificados. Siguen pendientes la salida original del `apply` inicial del experimento, las capturas específicas del drift y la evidencia de un `terraform destroy` correcto.
+- **Hito 4 — implementado localmente, pendiente de validación externa:** CD tras CI en `main`, auditoría Reconciler con `terraform plan -detailed-exitcode`, despliegue desde GHCR por tag SHA y rollback. Requiere GitHub Secrets, OIDC/RBAC y un runner dentro de la VNet. La aplicación **no** está desplegada en Azure.
 - **Persistencia:** SQLite en volúmenes `sites-data` y `charging-data`. Sobrevive a recreación de contenedores, no a borrado de volúmenes.
 - **Sin autenticación real:** `driverId` es un texto introducido por el usuario.
 - **Sin pagos, facturación ni notificaciones.**
@@ -156,6 +157,14 @@ voltshare/
 - **Sin IA:** la asignación es determinista por orden de hora de inicio y límite de potencia.
 - **SQLite limita concurrencia y escalado:** diseño aceptado para una demo universitaria de un solo usuario.
 - Los estados `enCurso` y `completada` están previstos en el contrato, pero los endpoints implementados solo producen `programada` y `cancelada`.
+
+## Despliegue continuo (Hito 4)
+
+El workflow [`cd.yml`](.github/workflows/cd.yml) se activa cuando CI termina con éxito en `main`, audita el State remoto con `terraform plan -detailed-exitcode` y solo entonces permite el despliegue desde GHCR mediante un runner privado. El override [`compose.deploy.yaml`](compose.deploy.yaml) consume imágenes por tag SHA y [`scripts/deploy-hito4.sh`](scripts/deploy-hito4.sh) realiza healthchecks y rollback.
+
+La decisión técnica está en [ADR-003](docs/architecture/ADR-003-continuous-delivery.md), el procedimiento en [docs/deployment/README.md](docs/deployment/README.md) y las validaciones locales en [docs/evidence/hito4-cd-validation.md](docs/evidence/hito4-cd-validation.md). La residencia europea de los recursos y datos se documenta en [docs/evidence/hito4-rgpd.md](docs/evidence/hito4-rgpd.md).
+
+**No se ha ejecutado ningún despliegue real**: faltan GitHub Secrets, configuración OIDC/RBAC y el registro del runner. No se ha abierto ninguna IP pública ni nuevo puerto.
 
 ## NIST y proyecto
 

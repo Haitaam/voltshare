@@ -1,0 +1,151 @@
+name: CD - Hito 4
+
+# El despliegue continuo se activa solo cuando CI termina correctamente en main.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+# Permisos mínimos. id-token se usa solo en la auditoría (OIDC), packages solo en el despliegue.
+permissions:
+  contents: read
+  id-token: write
+  packages: read
+
+# Una sola auditoría/despliegue contra el mismo State y la misma VM.
+concurrency:
+  group: hito4-cd
+  cancel-in-progress: false
+
+jobs:
+  reconciler-audit:
+    name: Auditoría Reconciler
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Credenciales: solo desde GitHub Secrets. Nunca se imprimen ni se escriben en archivos.
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
+      TF_VAR_admin_username: ${{ secrets.TF_VAR_ADMIN_USERNAME }}
+      TF_VAR_ssh_public_key: ${{ secrets.TF_VAR_SSH_PUBLIC_KEY }}
+      TF_VAR_authorized_ip: ${{ secrets.TF_VAR_AUTHORIZED_IP }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+
+    steps:
+      - name: Checkout exact CI commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.ARM_CLIENT_ID }}
+          tenant-id: ${{ secrets.ARM_TENANT_ID }}
+          subscription-id: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+
+      - name: Terraform init (backend remoto)
+        run: |
+          terraform -chdir=infra init -input=false -no-color \
+            -backend-config="resource_group_name=rg-voltshare-hito3" \
+            -backend-config="storage_account_name=voltsharetfstatee2e" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=voltshare-hito3.tfstate" \
+            -backend-config="use_oidc=false"
+
+      - name: Terraform plan audit
+        id: audit
+        shell: bash
+        env:
+          # OIDC solo para el provider durante plan; el backend usa ARM_ACCESS_KEY.
+          ARM_USE_OIDC: "true"
+        run: |
+          set +e
+          terraform -chdir=infra plan -input=false -no-color -detailed-exitcode
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+
+          if [ "$code" -eq 0 ]; then
+            echo "audit=ok: infraestructura sincronizada"
+            exit 0
+          fi
+          if [ "$code" -eq 2 ]; then
+            echo "audit=blocked: Terraform detectó cambios o drift"
+            exit 1
+          fi
+          echo "audit=failed: terraform plan devolvió $code"
+          exit 1
+
+  deploy:
+    name: Deploy desde GHCR
+    needs: reconciler-audit
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    # Runner dentro de la VNet. La VM de Hito 3 no tiene IP pública.
+    runs-on: [self-hosted, linux, hito4]
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      - name: Checkout exact CI commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Login en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve SHA tag
+        id: tag
+        shell: bash
+        run: |
+          short="${HEAD_SHA:0:7}"
+          for tag in "sha-${short}" "sha-${HEAD_SHA}"; do
+            ok=1
+            for svc in sites charging frontend; do
+              docker manifest inspect "ghcr.io/Haitaam/voltshare-${svc}:${tag}" >/dev/null 2>&1 || ok=0
+            done
+            if [ "$ok" -eq 1 ]; then
+              echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+              echo "Resolved image tag: ${tag}"
+              exit 0
+            fi
+          done
+          echo "No GHCR SHA tag found for ${HEAD_SHA}" >&2
+          exit 1
+
+      - name: Deploy and health check
+        shell: bash
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+        run: bash scripts/deploy-hito4.sh
