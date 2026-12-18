@@ -30,6 +30,17 @@ Este archivo registra validaciones **ejecutadas localmente**. No incluye resulta
 | Lint | `ruff check .` | All checks passed. |
 | Simulación exit codes | equivalente PowerShell de la lógica del step | `0→exit 0`, `2→exit 1`, `1→exit 1`, `7→exit 1`. |
 
+## Ejecución real parcial en GitHub Actions
+
+- Workflow `cd.yml` publicado en `main` en el commit `52c86c7`.
+- CI ejecutado tras ese commit: run `50408873281`, conclusión `success`.
+- CD ejecutado automáticamente por `workflow_run`: run `50409172777`, conclusión `failure`.
+- Job `Auditoría Reconciler`: `failure` en el step `Azure login (OIDC)`.
+- Job `Deploy desde GHCR`: `skipped`, porque depende de la auditoría.
+- Motivo saneado del log: `ARM_CLIENT_ID` estaba vacío; `azure/login` indicó que faltaban `client-id` y `tenant-id` para el tipo `SERVICE_PRINCIPAL`. Todos los demás secrets aparecieron como `***`, sin valores expuestos.
+
+Esta ejecución confirma que el trigger `workflow_run`, la condición de CI exitoso y el bloqueo del deploy funcionan. La auditoría real no pudo continuar hasta crear la app OIDC y configurar `ARM_CLIENT_ID`.
+
 ## Validaciones pendientes de entorno externo
 
 | Validación | Motivo |

@@ -49,4 +49,4 @@ Ver `docs/evidence/hito4-cd-validation.md`, `docs/evidence/hito4-oidc-rbac.md` y
 
 ## Estado
 
-Implementado localmente. Pendiente de configuración externa: GitHub Secrets, OIDC/Azure RBAC y registro del runner. No se ha ejecutado ningún despliegue real.
+Implementado y con configuración externa aplicada: GitHub Secrets, app OIDC, federated credential, rol `Reader` y runner `voltshare-hito4-vm` online. Pendiente de validar el intercambio OIDC y el despliegue real. No se ha ejecutado todavía un despliegue satisfactorio.
