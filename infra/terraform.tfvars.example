@@ -1,0 +1,18 @@
+# Plantilla de variables del despliegue principal.
+# Copiar a terraform.tfvars (ignorado por Git) y rellenar con valores del laboratorio.
+# No incluir claves privadas, tokens ni contraseñas.
+
+location            = "belgiumcentral"
+resource_group_name = "rg-voltshare-hito3"
+name_prefix         = "voltshare-hito3"
+vm_size             = "Standard_B2ls_v2"
+admin_username      = "<usuario-administrador>"
+
+# Clave SSH pública (por ejemplo ~/.ssh/id_ed25519.pub), nunca la privada.
+ssh_public_key = "<contenido-de-clave-publica-ssh>"
+
+# IP pública del laboratorio en notación CIDR, por ejemplo <tu-ip>/32.
+authorized_ip = "<tu-ip>/32"
+
+# Sin IP pública por defecto. Para la demo: -var="create_public_ip=true".
+create_public_ip = false
