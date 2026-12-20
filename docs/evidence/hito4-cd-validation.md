@@ -30,32 +30,62 @@ Este archivo registra validaciones **ejecutadas localmente**. No incluye resulta
 | Lint | `ruff check .` | All checks passed. |
 | Simulación exit codes | equivalente PowerShell de la lógica del step | `0→exit 0`, `2→exit 1`, `1→exit 1`, `7→exit 1`. |
 
-## Ejecución real parcial en GitHub Actions
+## Ejecución real en GitHub Actions
 
-- Workflow `cd.yml` publicado en `main` en el commit `52c86c7`.
-- CI ejecutado tras ese commit: run `50408873281`, conclusión `success`.
-- CD ejecutado automáticamente por `workflow_run`: run `50409172777`, conclusión `failure`.
-- Job `Auditoría Reconciler`: `failure` en el step `Azure login (OIDC)`.
-- Job `Deploy desde GHCR`: `skipped`, porque depende de la auditoría.
-- Motivo saneado del log: `ARM_CLIENT_ID` estaba vacío; `azure/login` indicó que faltaban `client-id` y `tenant-id` para el tipo `SERVICE_PRINCIPAL`. Todos los demás secrets aparecieron como `***`, sin valores expuestos.
+Secuencia verificada:
 
-Esta ejecución confirma que el trigger `workflow_run`, la condición de CI exitoso y el bloqueo del deploy funcionan. La auditoría real no pudo continuar hasta crear la app OIDC y configurar `ARM_CLIENT_ID`.
+| Run CI | Run CD | Resultado CD | Motivo |
+|---|---|---|---|
+| `50408873281` | `50409172777` | `failure` | `ARM_CLIENT_ID` vacío; `azure/login` falló. Deploy `skipped`. |
+| `50412024541` | `50411839389` | `failure` | `terraform plan`: `Error: No configuration files` porque `infra/` aún no estaba en `main`. |
+| `50412760458` | `50412327807` | `failure` | Auditoría `success`; deploy falló al resolver tags porque la ruta GHCR usaba `Haitaam` en mayúsculas. |
+| `50412760458` (re-run del commit `9230aaa`) | `50413093737` | **`success`** | Auditoría `success` y deploy `success`. |
 
-## Validaciones pendientes de entorno externo
+El run final `50413093737` confirma:
 
-| Validación | Motivo |
-|---|---|
-| `terraform init` y `plan` reales contra Azure | Requiere GitHub Secrets y ejecución en GitHub Actions; no se ejecutó Terraform. |
-| Resolución real de tags en GHCR | Requiere `docker manifest inspect` y permisos de red/registry. |
-| Ejecución del runner self-hosted | Requiere registrar un runner con etiqueta `hito4`. |
-| Despliegue real y healthchecks en la VM | Requiere autorización y acceso privado. |
-| Rollback real | Solo se validó la lógica local del script. |
-| Permisos Azure/RBAC y OIDC | Requiere configuración externa en Azure AD y Azure. |
+- Trigger `workflow_run` tras CI exitoso.
+- Intercambio OIDC correcto.
+- `terraform init` y `plan -detailed-exitcode` reales contra el backend remoto.
+- `deploy` ejecutado solo después de la auditoría correcta.
+- Imágenes resueltas por tag SHA `sha-9230aaa` en GHCR.
 
-## Evidencias generadas
+## Verificación real en la VM
 
-- `scripts/validate_hito4.py`
-- `tests/test_hito4_cd.py`
-- Salidas registradas en este documento.
+Comandos de solo lectura ejecutados en `voltshare-hito3-vm` mediante Azure `run-command`:
 
-No se han generado capturas ni logs de ejecución real de CD porque no se ha desplegado.
+```text
+voltshare-sites-1     ghcr.io/haitaam/voltshare-sites:sha-9230aaa     Up (healthy)
+voltshare-charging-1  ghcr.io/haitaam/voltshare-charging:sha-9230aaa  Up (healthy)
+voltshare-frontend-1  ghcr.io/haitaam/voltshare-frontend:sha-9230aaa  Up (healthy)
+
+voltshare_sites-data
+voltshare_charging-data
+
+GET http://localhost:8001/health        -> {"service":"sites","status":"ok"}
+GET http://localhost:8002/health        -> {"service":"charging","status":"ok"}
+GET http://localhost:8501/_stcore/health -> ok
+```
+
+## Verificación real de rollback
+
+Se ejecutó `scripts/deploy-hito4.sh` con `IMAGE_TAG=sha-70eaf64`:
+
+- Los tres contenedores se recrearon con ese tag.
+- Los healthchecks pasaron.
+- El archivo `.hito4-current-tag` quedó en `sha-70eaf64`.
+
+Después se restauró `IMAGE_TAG=sha-9230aaa`:
+
+- Los tres contenedores volvieron al tag de la ejecución aprobada.
+- Los healthchecks pasaron de nuevo.
+- Los volúmenes `voltshare_sites-data` y `voltshare_charging-data` siguieron presentes.
+
+No se borraron volúmenes ni datos SQLite.
+
+## Bloqueos restantes para la entrega académica
+
+- Fila `E. A. HAITAM` de `entregas/entrega4.md` pendiente en el repositorio oficial.
+- PR de entrega Hito 4 no creado.
+- ZIP de entrega Hito 4 no creado.
+
+No son bloqueos técnicos del CD; son pasos de entrega que se dejaron sin ejecutar por instrucción explícita.

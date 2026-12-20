@@ -73,15 +73,15 @@ Estado: **registrado en la VM existente**, nombre `voltshare-hito4-vm`, etiqueta
 - El workflow usa `ARM_ACCESS_KEY` en `terraform init` y fuerza `use_oidc=false` solo en esa inicialización.
 - El provider Azure usa OIDC únicamente durante `terraform plan`, mediante `ARM_USE_OIDC=true` en ese step.
 
-Estado: configuración preparada y secretos/permisos aplicados; pendiente de validación con la ejecución real de `plan`.
+Estado: **verificado en ejecución real**. El run CD `50413093737` completó `azure/login`, `terraform init`, `terraform plan -detailed-exitcode` y el despliegue.
 
-## 6. Verificación pendiente
+## 6. Verificación completada
 
-- Intercambio de token OIDC en la próxima ejecución real.
-- Acceso real al blob del State desde GitHub Actions.
-- `terraform init` y `plan` reales.
-- Despliegue y healthchecks reales.
-- Registro del runner.
-- Ejecución real de `plan` y `deploy`.
+- Intercambio de token OIDC con `event_name=workflow_run` y `job_workflow_ref` de `cd.yml`: correcto.
+- Acceso al backend remoto con `ARM_ACCESS_KEY`: correcto.
+- `terraform init` y `plan` reales: correctos, sin drift.
+- Runner `voltshare-hito4-vm` online con etiqueta `hito4`: correcto.
+- Despliegue de las tres imágenes GHCR por tag SHA: correcto.
+- Healthchecks en la VM: correctos.
 
-Ninguna de estas acciones se ha realizado en esta fase.
+Detalle de la ejecución en [`hito4-cd-validation.md`](hito4-cd-validation.md).
